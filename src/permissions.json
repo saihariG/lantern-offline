@@ -1,0 +1,13 @@
+{
+  "list_files": true,
+  "search_files": true,
+  "read_file": true,
+  "create_folder": true,
+  "write_file": true,
+  "edit_file": true,
+  "run_python": true,
+  "open_app": true,
+  "web_search": true,
+  "read_url": true,
+  "run_tests": true
+}

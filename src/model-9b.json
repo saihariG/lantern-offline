@@ -1,0 +1,66 @@
+[
+  {
+    "path": "chat_template.jinja",
+    "oid": "a585dec894e63da457d9440ec6aa7caa16d20860",
+    "size": 7756
+  },
+  {
+    "path": "config.json",
+    "oid": "0435ae3f4b3c8b907f7359a2f8f7150d316f3435",
+    "size": 3331
+  },
+  {
+    "path": "model-00001-of-00002.safetensors",
+    "oid": "ddb369e12da7a96c2b31421b6e7e400911eb7415",
+    "size": 5349771222,
+    "lfs": {
+      "oid": "a68b87558c6ef43f74c2bd63ce7e9092ceddc3101f3def0030774bae5f42aadd"
+    }
+  },
+  {
+    "path": "model-00002-of-00002.safetensors",
+    "oid": "806973de6e6e2e413093b5717ac7ea1bde400466",
+    "size": 600449850,
+    "lfs": {
+      "oid": "b0a770bf8469c7f3f18756a0e0283f1c1174344a83e059a4e483f6af4907352d"
+    }
+  },
+  {
+    "path": "model.safetensors.index.json",
+    "oid": "d366fa524ccd8f4ed93a67c7857597dc56172b92",
+    "size": 123592
+  },
+  {
+    "path": "preprocessor_config.json",
+    "oid": "2ea84a437d448ff71b08df68fdd949d5cc4ebb64",
+    "size": 390
+  },
+  {
+    "path": "processor_config.json",
+    "oid": "7ad6acdf4203f22b7b990e36ccc3a1fe38563d5e",
+    "size": 1300
+  },
+  {
+    "path": "tokenizer.json",
+    "oid": "67741b04f23bfdb46501f748ce27865ec82eccfb",
+    "size": 19989343,
+    "lfs": {
+      "oid": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+    }
+  },
+  {
+    "path": "tokenizer_config.json",
+    "oid": "a068e2468cff426a9b105006e74e044030a6faf4",
+    "size": 1139
+  },
+  {
+    "path": "video_preprocessor_config.json",
+    "oid": "3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe",
+    "size": 385
+  },
+  {
+    "path": "vocab.json",
+    "oid": "0aa0ce0658d60ac4a5d609f4eadb0e8e43514176",
+    "size": 6722759
+  }
+]

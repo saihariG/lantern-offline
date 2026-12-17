@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Lantern</title>
+<style>
+:root{color-scheme:light dark;
+ --page:#fcfbf8;--side:#f3f1eb;--panel:#fffefa;--field:#fff;--ink:#292722;--soft:#6b6760;--quiet:#79736a;
+ --line:#e6e2da;--edge:#ddd8cf;--hover:#1e170b0c;--active:#1e170b13;--accent:#ad4821;--send:#c35224;
+ --warm:#f9e8d8;--green:#267253;--fresh:#e3f1e8;--danger:#aa372e;--brand:#ad4821;--paper:#f2efe8;
+ --shadow:0 1px 3px #39230c09,0 8px 24px #39230c05;--beam:#d26331;--halo:#efa2472c;
+ --gutter:clamp(18px,4vw,55px);--measure:750px;
+ font:14px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;letter-spacing:-.1px;color:var(--ink);background:var(--page)}
+@media(prefers-color-scheme:dark){
+ :root{--page:#211f1d;--side:#1b1917;--panel:#2b2926;--field:#302e2a;--ink:#eeeae3;--soft:#beb8ae;--quiet:#aaa398;
+ --line:#393733;--edge:#48453f;--hover:#ffebc711;--active:#ffebc71c;--accent:#f59c6b;--send:#c45323;
+ --warm:#493025;--green:#8dd4af;--fresh:#243c31;--danger:#ff9685;--brand:#f79455;--paper:#312e29;
+ --shadow:0 1px 3px #0002,0 8px 24px #0001;--beam:#ed9e61;--halo:#fe88232e}
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;display:flex}
+button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}
+button{border:0;outline:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border-radius:9px;appearance:none;white-space:nowrap}
+button:hover:enabled{background:var(--hover)}
+button:active:enabled{background:var(--active)}
+button:disabled{cursor:default;opacity:.48}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button svg,.ico{display:block;width:18px;height:18px;flex-shrink:0;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+button.square{width:32px;height:32px;padding:0;flex:none;color:var(--soft)}
+button.square:hover{color:var(--ink)}
+button.primary{background:var(--send);color:white;font-weight:550;padding:9px 17px}
+button.primary:hover:enabled{background:color-mix(in srgb,var(--send) 88%,#000)}
+button.outlined{border:1px solid var(--edge);background:var(--panel)}
+button.danger{color:var(--danger)}
+button.danger:hover:enabled{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.grow{flex:1;min-width:0}.cut{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.small{font-size:12px;color:var(--soft)}
+.mono,pre,code{font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:0}
+input,textarea,.selectable,pre,.body,.model-name,.error,.answer{user-select:text;-webkit-user-select:text}
+textarea{resize:none;line-height:1.5}
+input,textarea,select{border:1px solid var(--edge);padding:10px 12px;border-radius:10px;background:var(--field);min-width:0}
+::placeholder{color:var(--quiet);opacity:.88}
+p,h1,h2,h3,h4,pre{margin:0}
+kbd{font:12px -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;color:var(--quiet)}
+#sidebar{display:flex;flex-direction:column;flex:none;background:var(--side);width:clamp(214px,22vw,265px);border-right:1px solid var(--line);padding:0 12px;height:100%}
+.collapsed #sidebar{display:none}
+.brand{display:flex;align-items:center;height:65px;gap:9px;margin:0 8px;font-size:20px;letter-spacing:-.7px;font-weight:620}
+.brand svg{width:26px;height:30px}
+#newChat{justify-content:flex-start;padding:9px 11px;background:var(--panel);border:1px solid var(--edge);font-weight:520;box-shadow:0 1px 2px #00000005}
+#newChat:hover:enabled{background:var(--hover)}
+#newChat svg{color:var(--accent)}
+.history-top,.side-bottom{display:flex;align-items:center;gap:8px}
+.history-top{margin:18px 1px 5px 10px;color:var(--soft);font-size:12px;font-weight:540}
+.history-top .square svg{width:16px}
+#search{width:100%;padding:6px 10px;margin:0 0 7px;font-size:13px}
+#history{overflow:auto;flex:1;min-height:0;margin:0 -5px;padding:0 5px 12px}
+.hist{display:flex;align-items:center;border-radius:9px;padding-right:4px;gap:2px}
+.hist:hover{background:var(--hover)}.hist.current{background:var(--active)}
+.hist button:first-child{padding:8px 10px;font-size:13.5px;display:block;text-align:left;flex:1;background:transparent}
+.hist button.square{width:26px;height:26px;visibility:hidden}
+.hist:hover button.square,.hist:focus-within button.square,.hist.current button.square{visibility:visible}
+.hist .square svg{width:15px}
+.empty-history{font-size:13px;color:var(--quiet);padding:5px 10px 0;line-height:1.5}
+.side-bottom{flex-direction:column;align-items:stretch;gap:3px;padding:10px 0 12px;border-top:1px solid var(--line)}
+.side-bottom button{justify-content:flex-start;font-size:13.5px;padding:9px 10px}
+.side-bottom button svg{color:var(--soft)}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;position:relative}
+header{padding:12px 18px;display:flex;gap:10px;align-items:center;min-height:56px}
+header .title{font-size:14px;font-weight:510}
+header .mini-new{display:none}.collapsed header .mini-new{display:flex}
+.model{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--soft);padding:5px 8px;flex-shrink:0}
+.dot{height:7px;width:7px;border-radius:100%;background:var(--green);flex:none}
+.dot.waiting{background:var(--quiet)}.dot.bad{background:var(--danger)}
+#flow{display:flex;flex:1;min-height:0;flex-direction:column}
+#stream{flex:1;overflow:auto;min-height:0;padding:12px var(--gutter) 18px;overflow-anchor:none}
+#messages,#pending,.content{width:min(100%,var(--measure));margin-inline:auto}
+#dock{padding:10px var(--gutter) 15px;background:var(--page);position:relative}
+#home{display:none}
+.start #flow{justify-content:safe center;overflow:auto;padding-bottom:6vh}
+.start #stream{display:none}
+.start #dock{padding-top:0}
+.start #home{display:block;text-align:center;padding:6px 8px 28px}
+#home h1{font-family:ui-serif,Georgia,serif;font-size:clamp(29px,3.45vw,44px);font-weight:450;line-height:1.15;letter-spacing:-1.3px;text-wrap:balance}
+#home .art{width:123px;height:111px;margin:0 auto 11px;background:radial-gradient(ellipse,var(--halo) 5%,transparent 70%);display:grid;place-items:center}
+#home .art svg{display:block;width:100%;height:100%;overflow:visible}
+#composer{position:relative;background:var(--panel);border:1px solid var(--edge);border-radius:21px;box-shadow:var(--shadow);transition:border-color .15s}
+#composer:focus-within{border-color:color-mix(in srgb,var(--ink) 16%,var(--edge))}
+#prompt{display:block;resize:none;outline:0;border:0;background:transparent;padding:0;margin:16px 18px 10px;width:calc(100% - 36px);height:48px;min-height:48px;max-height:30vh;line-height:1.48;font-size:16px}
+#bar{display:flex;align-items:center;gap:6px;padding:3px 11px 11px}
+#bar button.chip{font-size:12.5px;line-height:18px;font-weight:460;border-radius:18px;gap:6px;color:var(--soft);border:1px solid var(--line);padding:6px 10px;min-width:0}
+#bar #project{max-width:48%}
+#bar button.chip svg{width:16px;height:16px;stroke-width:1.8}
+#bar button.chip.enabled{color:var(--accent);background:var(--warm);border-color:transparent}
+#bar #web{flex-shrink:0}
+#send{width:35px;height:35px;border-radius:50%;background:var(--send);color:#fff;padding:0;opacity:1;flex:none}
+#send:hover:enabled{background:color-mix(in srgb,var(--send) 86%,black)}
+#send:disabled{background:var(--active);color:var(--quiet)}
+#send svg{width:19px;height:19px;stroke-width:2.25}
+#send.stopping{background:var(--ink);color:var(--page)}
+#suggestions{display:none}
+.start #suggestions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;padding-top:15px}
+#suggestions button{font-size:13px;padding:8px 11px;color:var(--soft);gap:7px}
+#suggestions svg{color:var(--accent);width:16px;height:16px}
+#note{font-size:11.5px;color:var(--quiet);margin-top:10px;text-align:center}
+.start #note{display:none}
+#down{position:absolute;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);border-radius:50%}
+@media(max-height:625px){#home .art{width:92px;height:84px;margin-bottom:5px}.start #home{padding-bottom:20px}.start #flow{padding-bottom:1vh}}
+@media(max-width:850px){#sidebar{width:208px}header{gap:6px;padding-inline:10px}.model{font-size:11.5px}#suggestions button{padding:7px;font-size:12.5px}#bar button.chip{padding-inline:8px}}
+@media(max-width:720px){:root{--gutter:16px}#sidebar{width:194px;padding-inline:9px}#home h1{font-size:27px}#bar{gap:4px}.model .runtime{display:none}#history{margin:0}.model{font-size:11px}#suggestions button{padding:4px 7px}}
+.turn{margin:10px 0 29px;max-width:100%;font-size:15.5px;line-height:1.6;overflow-wrap:anywhere}
+.turn.user{max-width:85%;background:var(--paper);padding:10px 16px;border-radius:17px 17px 4px 17px;margin-left:auto;width:fit-content;white-space:pre-wrap}
+.byline{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:14px;font-weight:600}
+.byline .mark{width:20px;height:23px}
+.answer{min-height:0}
+.answer>:first-child{margin-top:0}.answer>:last-child{margin-bottom:0}
+.answer p,.answer ul,.answer ol,.answer blockquote,.answer .block{margin:0 0 .95em}
+.answer h1,.answer h2,.answer h3,.answer h4{margin:1.1em 0 .48em;line-height:1.35;letter-spacing:-.5px}
+.answer h1{font-size:1.37em}.answer h2{font-size:1.22em}.answer h3,.answer h4{font-size:1.09em}
+.answer p{white-space:pre-wrap}.answer ul,.answer ol{padding-left:1.65em}.answer li{margin:.26em 0;padding-left:.1em}
+.answer blockquote{border-left:3px solid var(--edge);padding-left:14px;color:var(--soft);white-space:pre-wrap}
+.answer code{background:var(--paper);padding:.12em .32em;border-radius:5px;font-size:.9em}
+.answer hr{border:none;border-top:1px solid var(--edge);margin:16px 0}
+.block,.table{border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden;max-width:100%}
+.block-head{display:flex;align-items:center;gap:8px;background:var(--side);padding:4px 8px 4px 14px;font-size:12px;font-weight:520;color:var(--soft);user-select:none;-webkit-user-select:none}
+.block-head button{padding:4px 7px;font-size:12px;gap:5px}
+.block-head svg,.response-tools svg{width:15px;height:15px}
+.block pre{overflow:auto;padding:14px;font-size:13px;line-height:1.55;tab-size:4}
+.table{overflow:auto;margin:0 0 1em}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 11px;border-bottom:1px solid var(--line);min-width:86px}
+th{background:var(--side);font-weight:550}tr:last-child td{border:0}
+.response-tools{display:flex;gap:3px;margin:6px 0 0 -6px}
+.response-tools button{width:28px;height:28px}
+#progress{display:flex;align-items:center;gap:9px;color:var(--soft);font-size:13px;padding:2px 0 4px;overflow-wrap:anywhere}
+#progress .pulse{width:8px;height:8px;margin:5px;flex:none;border-radius:50%;background:var(--beam);animation:breathe 1.25s infinite alternate ease-in-out}
+@keyframes breathe{from{box-shadow:0 0 0 2px var(--halo)}to{box-shadow:0 0 0 6px var(--halo)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+dialog{color:var(--ink);background:var(--page);border:1px solid var(--edge);box-shadow:0 12px 60px #20151026;border-radius:20px;width:min(510px,91vw);padding:22px;max-height:92vh;overflow:auto}
+dialog::backdrop{background:#13100b45;backdrop-filter:blur(3px)}
+.dhead,.actions,.row{display:flex;align-items:center;gap:10px}
+.dhead{margin-bottom:13px}.dhead button{margin:-5px -5px -5px 0}
+.dhead h2{font-size:21px;letter-spacing:-.65px;line-height:1.3;font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.actions{justify-content:flex-end;margin-top:20px}
+.tabs{display:flex;padding:3px;background:var(--active);border-radius:11px;gap:3px;margin:0 0 18px}
+.tabs button{flex:1;gap:6px;color:var(--soft);font-size:13px;padding:6px}
+.tabs button[aria-pressed=true]{background:var(--panel);color:var(--ink);font-weight:540;box-shadow:0 1px 3px #0001}
+.tabs svg{width:15px;height:15px}
+label,.field{font-size:14px;font-weight:520}
+.explain{font-size:13px;line-height:1.5;color:var(--soft);margin:5px 0 13px;overflow-wrap:anywhere}
+#rules{width:100%;height:clamp(122px,25vh,220px);display:block;margin-bottom:5px}
+input[type="checkbox"]{accent-color:var(--accent);flex:none;width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}
+input[type="range"]{padding:0;accent-color:var(--send);width:100%;margin:8px 0;cursor:pointer}
+#doseValue{font-size:13px;color:var(--accent)}
+.number-pair{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:14px 0}
+.number-pair label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500}
+.number-pair input{font-size:14px;width:100%;padding:8px 10px}
+#labTag{background:var(--warm);color:var(--accent);border-radius:12px;font-size:11.5px;padding:4px 8px}
+#rulesCount{font-variant-numeric:tabular-nums}
+#confirm{width:min(630px,92vw)}
+#detail{border-radius:10px;border:1px solid var(--edge);padding:12px 14px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;background:var(--panel);max-height:48vh}
+#confirm .hint{display:flex;gap:7px;font-size:12.5px;color:var(--soft);margin-bottom:12px}
+#confirm .hint svg{color:var(--accent)}
+#projectPath{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;background:var(--side);border-radius:9px;padding:12px}
+#toast{position:fixed;z-index:50;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(570px,90vw);padding:9px 12px 9px 16px;border-radius:14px;background:var(--ink);color:var(--page);font-size:13px;box-shadow:var(--shadow);overflow-wrap:anywhere}
+#toast .square{color:inherit;width:25px;height:25px}#toast .square:hover{background:#8884}#toast.bad{background:var(--danger);color:var(--page)}
+#toastText{max-height:30vh;overflow:auto;white-space:pre-wrap}
+#bar #project{max-width:24%}#bar #skill{max-width:22%}#team{flex:none}
+#library{width:min(560px,92vw)}#entries{overflow:auto;max-height:42vh;border-block:1px solid var(--line)}
+.entry{display:flex;align-items:center;padding:13px 0;gap:6px}
+.entry+.entry{border-top:1px solid var(--line)}
+.entry .grow{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.entry .small{margin-top:3px}.entry button{flex:none}
+#entryDialog input,#entryDialog textarea{display:block;width:100%;margin:5px 0 12px}
+#entryText{height:clamp(106px,25vh,210px)}
+#enabledMemory{margin-bottom:9px}#team.enabled{font-weight:540}
+#skillText{max-width:128px}#bottomInfo{margin-top:10px;color:var(--green)}
+#entryError{color:var(--danger);overflow-wrap:anywhere}
+#bar{flex-wrap:wrap}#bar #think{flex:none}
+@media(max-width:920px){#bar #project{max-width:23%}#bar #skill{max-width:22%}#bar button.chip{padding-inline:7px;font-size:12px;gap:4px}}
+#contextChip{padding:5px 7px;gap:6px;color:var(--soft);font-size:12px;flex:none}
+#ring{height:15px;width:15px;display:block;border-radius:50%;background:conic-gradient(var(--accent) var(--fill,0%),var(--edge) 0);-webkit-mask:radial-gradient(transparent 41%,#000 47%)}
+#meter{width:min(638px,93vw);font-variant-numeric:tabular-nums;padding:22px 24px}
+#meter h3{font-size:14px;font-weight:580;letter-spacing:-.15px}
+#meter .small{font-size:12px;line-height:1.52}
+#overview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}
+.totals{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px 16px}
+.totals:first-child{background:var(--warm);border-color:transparent}
+.totals strong{display:block;font-size:27px;font-weight:590;letter-spacing:-.9px;margin:2px 0}
+.totals .unit{font-size:12px;margin-left:6px;color:var(--soft);font-weight:400;letter-spacing:0}
+.meterTitle{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0 7px}
+#track{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:9px 0 7px}
+#track i{display:block;height:100%;border-radius:6px;background:var(--accent)}
+#chart{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:13px}
+.day{display:flex;flex-direction:column;gap:4px;align-items:center;padding:5px 3px;border-radius:8px;font-size:11.5px}
+.day:hover{background:var(--hover)}
+.day:last-child{color:var(--accent);font-weight:550}
+.bararea{height:62px;display:flex;flex-direction:column-reverse;width:50%;gap:0;border-bottom:1px solid var(--edge);align-items:stretch}
+.day i{display:block;background:var(--accent);border-radius:4px 4px 0 0}
+.day i:first-child{background:var(--edge);border-radius:0}
+.ledger{margin:0 -5px;max-height:164px;overflow:auto}
+.ledger button{width:100%;padding:8px;gap:14px;text-align:left}
+.ledger span{display:block}
+.ledger .val{font-size:12px;font-weight:510;text-align:right;flex:none}
+#meter footer{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#modelChoice{padding:7px 10px;font-size:13px}
+#modelHelp{margin-top:10px}
+#usageBadge{font-variant-numeric:tabular-nums}
+#meter .stamp{padding:3px 9px;border-radius:12px;background:var(--fresh);color:var(--green);font-size:12px}
+@media(max-height:640px){.side-bottom{gap:0;padding:5px 0}.side-bottom button{padding:6px 9px}.brand{height:50px}.history-top{margin-top:10px}}
+</style>
+</head>
+<body class="start">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+ <linearGradient id="glass" x1="0%" y1="0%" x2="15%" y2="100%">
+  <stop stop-color="#eb7025"/><stop offset="1" stop-color="#f4aa37"/>
+ </linearGradient>
+ <symbol id="mark" viewBox="0 0 44 50">
+  <path d="M15.3 12V9a6.7 6.7 0 1113.4 0v3" fill="none" stroke="var(--brand)" stroke-width="3"/>
+  <path d="M11.5 12h21l6 27h-33z" fill="url(#glass)"/>
+  <path d="M15 31c-1-5 5.5-8.5 5.5-14 4 2.8 5.5 5.8 5 9l2.5-2c5 7.8.5 13.3-6 13.3-3.7 0-6-2-7-6.3Z" fill="#fff8df"/>
+  <path d="M8.8 15.2h26.4l-1-2.8q-1-3-4-3H13.8q-3 0-4 3zM8 38h28q3 0 4.1 3l.9 2.6q.8 2.7-2.3 2.7H5.3q-3.1 0-2.3-2.7l.9-2.6Q5 38 8 38" fill="var(--brand)"/>
+ </symbol>
+</defs>
+</svg>
+<aside id="sidebar">
+ <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Lantern</div>
+ <button id="newChat" data-icon="edit" title="New chat (⌘N)"><span>New chat</span><span class="grow"></span><kbd>⌘N</kbd></button>
+ <div class="history-top"><span class="grow">Chats</span><button class="square" id="find" title="Find a chat (⌘K)" aria-label="Find a chat" data-icon="search"></button></div>
+ <input type="search" id="search" hidden placeholder="Find a chat" aria-label="Search chats">
+ <nav id="history" aria-label="Chat history"></nav>
+ <div class="side-bottom">
+  <button id="usage" data-icon="stats" title="View tokens and activity"><span>Usage</span><span class="grow"></span><span class="small" id="usageBadge"></span></button>
+  <button id="saved" data-icon="brain"><span>Memory</span><span class="grow"></span><span class="small" id="savedBadge"></span></button>
+  <button id="skills" data-icon="book">Skills</button>
+  <button id="openFolder" data-icon="folderOpen" title="Open the current project in Finder">Open in Finder</button>
+  <button id="prefs" data-icon="sliders" title="Preferences (⌘,)"><span>Preferences</span><span class="grow"></span><kbd>⌘,</kbd></button>
+ </div>
+</aside>
+<main id="main">
+ <header>
+  <button id="collapse" class="square" data-icon="sidebar" title="Toggle sidebar (⌘B)" aria-label="Toggle sidebar"></button>
+  <button id="quickNew" class="square mini-new" data-icon="edit" title="New chat (⌘N)" aria-label="New chat"></button>
+  <span id="chatTitle" class="cut title grow">New chat</span>
+  <button id="labTag" title="Neuron adjustment active" hidden>Neuron on</button>
+  <button id="contextChip" hidden><span id="ring"></span><span id="contextLabel"></span></button>
+  <button class="model" id="model" title="Model &amp; memory"><span id="dot" class="dot waiting"></span><span><span id="modelName">Qwen3.5</span><span class="runtime"> · MLX</span></span><span data-svg="chevron"></span></button>
+ </header>
+ <section id="flow">
+  <div id="home">
+   <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 130 110">
+     <g stroke="var(--beam)" stroke-linecap="round" stroke-width="2.3" fill="none">
+      <path d="M30 53l-16-4M35 38l-11-8M44 27l-6-10M100 53l16-4M95 38l11-8M86 27l6-10M27 70l-10 2M103 70l10 2"/>
+      <path d="M65 9V3M26 88l-6 4M104 88l6 4" opacity=".68"/>
+     </g>
+     <use href="#mark" x="31.5" y="17.5" width="67" height="76"/>
+     <path d="M43 99h44" stroke="var(--beam)" stroke-linecap="round" stroke-width="2" opacity=".3"/>
+    </svg>
+   </div>
+   <h1>What shall we work on?</h1>
+  </div>
+  <section id="stream" aria-label="Conversation" tabindex="0">
+   <div id="messages"></div>
+   <div id="pending" hidden><div id="progress" role="status"><span class="pulse"></span><span id="activity"></span></div></div>
+  </section>
+  <footer id="dock">
+   <button class="square" id="down" data-icon="down" hidden title="Jump to latest" aria-label="Jump to latest"></button>
+   <div class="content">
+    <div id="composer">
+     <textarea id="prompt" spellcheck="true" rows="2" aria-label="Message Lantern" placeholder="Message Lantern…" autocomplete="off" autofocus></textarea>
+     <div id="bar">
+      <button class="chip" id="project" data-icon="folder" title="Current project"><span id="projectLabel" class="cut">Project</span><span data-svg="chevron"></span></button>
+      <button class="chip" id="web" data-icon="globe" aria-pressed="false"><span id="webText">Web off</span></button>
+      <button class="chip" id="skill" data-icon="book" title="Choose a skill"><span class="cut" id="skillText">Skill</span></button>
+      <button class="chip" id="think" aria-pressed="false" title="Take more time to reason · Chat only">Think</button>
+      <button class="chip" id="team" data-icon="team" aria-pressed="false" title="Run a planner, builder and reviewer in sequence">Team</button>
+      <button class="chip enabled" id="labChip" data-icon="sliders" title="Neuron lab is active. Click to adjust or turn off." hidden>Chat only · Neuron lab</button>
+      <span class="grow"></span>
+      <button id="send" disabled title="Send message (Return)" aria-label="Send message" data-icon="up"></button>
+     </div>
+    </div>
+    <div id="suggestions">
+     <button id="sProject" data-icon="files">Explore project</button>
+     <button id="sCreate" data-icon="plus">Start a project</button>
+     <button id="sIdea" data-icon="bulb">Brainstorm</button>
+    </div>
+    <p id="note">Runs on your Mac. Check important answers.</p>
+   </div>
+  </footer>
+ </section>
+</main>
+<dialog id="meter" aria-labelledby="meterHeading">
+ <div class="dhead"><h2 id="meterHeading" class="grow">Token usage</h2><span class="stamp">$0 API fees</span><button class="square" data-close data-icon="x" aria-label="Close"></button></div>
+ <div id="overview" class="selectable"></div>
+ <section id="lastCall">
+  <div class="meterTitle"><h3>Context in the last turn</h3><span class="small" id="peakText"></span></div>
+  <div id="track"><i id="fill"></i></div>
+  <p class="small" id="contextInfo"></p>
+ </section>
+ <div class="meterTitle"><h3>Last 7 days</h3><span class="small" id="activeDays"></span></div>
+ <div id="chart"></div>
+ <div class="meterTitle"><h3>Conversations</h3><span class="small" id="chatCount"></span></div>
+ <div class="ledger" id="ledger"></div>
+ <footer class="small" id="meterNote"></footer>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+ <div class="dhead"><h2 id="settingsTitle">Preferences</h2><button class="square" aria-label="Close" data-close data-icon="x"></button></div>
+ <div class="tabs">
+  <button data-tab="behavior" data-icon="edit">Instructions</button>
+  <button data-tab="lab" data-icon="sliders">Neuron lab</button>
+  <button data-tab="memory" data-icon="chip">Model</button>
+ </div>
+ <section id="behavior">
+  <label for="rules">How should Lantern respond?</label>
+  <p class="explain">Set your preferred tone, format and project conventions. Instructions guide the model. You still review proposed actions.</p>
+  <textarea id="rules" maxlength="2000" placeholder="For example, lead with the answer. Use concise bullets. Explain code changes in plain English."></textarea>
+  <div class="row small"><span class="grow">Applies across chats</span><span id="rulesCount"></span></div>
+ </section>
+ <section id="lab" hidden>
+  <p id="labHelp" class="explain" hidden>Neuron experiments are calibrated for 4B. Choose 4B under Model before enabling them.</p>
+  <label class="row"><input id="enabled" type="checkbox">Adjust a neuron during generation</label>
+  <p class="explain">When enabled, chat runs without project or web tools. Try layer 17, neuron 7426 at +0.25 for a more poetic style. Results vary and accuracy may suffer.</p>
+  <div class="number-pair">
+   <label>Layer (0–31)<input type="number" id="layer" min="0" max="31" step="1" required></label>
+   <label>Neuron (0–9215)<input type="number" id="neuron" min="0" max="9215" step="1" required></label>
+  </div>
+  <div class="row"><label for="dose" class="grow">Adjustment</label><output id="doseValue" for="dose" class="mono"></output></div>
+  <input type="range" min="-1" max="1" step="0.05" value="0.25" id="dose">
+  <div class="row small"><span>−1.00</span><span class="grow"></span><span>0</span><span class="grow"></span><span>+1.00</span></div>
+  <p class="explain">Compare the same prompt in fresh chats. Turn this off to restore normal generation. Model files stay unchanged.</p>
+  <button class="outlined small" id="reset">Reset and turn off</button>
+ </section>
+ <section id="memory" hidden>
+  <div class="row"><label for="modelChoice" class="grow">Local model</label><span id="memoryState" class="small"></span><select id="modelChoice"></select></div>
+  <p class="explain" id="modelHelp"></p>
+  <p class="explain">MLX runs the model on your Mac. It unloads after 2 minutes of inactivity to free memory and loads again on your next message.</p>
+  <button id="unload" class="outlined" data-icon="chip">Unload model</button>
+  <p class="explain" style="margin-top:20px">Web access is optional. With Web off, Lantern can still use your current project. Web requests need your approval and an internet connection.</p>
+ </section>
+ <div class="actions"><button data-close>Cancel</button><button id="save" class="primary">Save</button></div>
+</dialog>
+<dialog id="projectDialog" aria-labelledby="projectTitle">
+ <div class="dhead"><h2 id="projectTitle">Project folder</h2><button class="square" data-close data-icon="x" aria-label="Close"></button></div>
+ <p id="projectPath" class="selectable mono"></p>
+ <p class="explain" style="margin-top:12px">Lantern can use files in this folder for context. Choose a specific project folder and keep sensitive files elsewhere.</p>
+ <div class="actions"><button id="reveal" data-icon="folderOpen">Open in Finder</button><button id="choose" class="primary">Choose folder…</button></div>
+</dialog>
+<dialog id="library" aria-labelledby="libraryTitle">
+ <div class="dhead"><h2 id="libraryTitle">Memory</h2><button class="square" aria-label="Close" data-close data-icon="x"></button></div>
+ <label class="row" id="enabledMemory"><input type="checkbox" id="learn"> Save and use memories across chats</label>
+ <p id="libraryHelp" class="explain"></p>
+ <div id="entries"></div>
+ <p class="small" id="bottomInfo"></p>
+ <div class="actions"><button id="clearItems" class="danger">Clear all</button><span class="grow"></span><button id="addItem" class="primary" data-icon="plus"></button></div>
+</dialog>
+<dialog id="entryDialog" aria-labelledby="entryTitle">
+ <div class="dhead"><h2 id="entryTitle">Edit</h2><button class="square" aria-label="Close" data-close data-icon="x"></button></div>
+ <div id="skillFields"><label>Name<input id="entryName" maxlength="44" placeholder="Release check"></label><label>Description (optional)<input id="entryDesc" maxlength="140" placeholder="Check my release checklist"></label></div>
+ <label><span id="entryLabel">Instructions</span><textarea id="entryText" rows="5"></textarea></label>
+ <p class="small" id="entryError"></p>
+ <div class="actions"><button data-close>Cancel</button><button id="saveItem" class="primary">Save</button></div>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+ <div class="dhead"><h2 id="confirmTitle">Review action</h2></div>
+ <p class="hint"><span data-svg="shield"></span><span id="hint"></span></p>
+ <pre id="detail"></pre>
+ <div class="actions"><button id="deny" class="outlined">Deny</button><button id="allow" class="primary">Allow once</button></div>
+</dialog>
+<div id="toast" hidden role="status"><span class="selectable" id="toastText"></span><button id="dismiss" class="square" data-icon="x" aria-label="Dismiss"></button></div>
+<script>
+'use strict';
+const $ = id=>document.getElementById(id);
+const icons={
+ stats:"M3 3v18h18M8 16v-4m5 4V5m5 11V9",
+ brain:"M12 5c-1-4-7-3-7 2-4 1-4 7-1 8-1 4 4 8 8 5 4 3 9-1 8-5 3-1 3-7-1-8 0-5-6-6-7-2Zm0 0v15M5 7q4 0 4 4m10-4q-4 0-4 4M4 15q4-3 5 1m11-1q-4-3-5 1",
+ book:"M12 6Q6 2 2 5v14q5-3 10 0 5-3 10 0V5q-4-3-10 1Zm0 0v13",
+ team:"M10 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8ZM2 20a8 7 0 0 1 16 0M17 4a4 4 0 0 1 0 8m2 2q3 1 3 6",
+ edit:"M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M17 3a2.83 2.83 0 014 4L11 17l-5 1 1-5Z",
+ search:"M18 10.5a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0ZM16 16l5 5",
+ folder:"M2.5 6a2 2 0 0 1 2-2H9l2.5 2.7H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2Z",
+ folderOpen:"M3 17.4V6a2 2 0 0 1 2-2h4l2.5 2.7H19a2 2 0 0 1 2 2M3 18l3-7h16l-3 8a1.8 1.8 0 0 1-1.5 1H5a2 2 0 0 1-2-2Z",
+ sliders:"M3 7h4m6 0h8M3 17h8m6 0h4M13 7a3 3 0 11-6 0 3 3 0 016 0ZM17 17a3 3 0 11-6 0 3 3 0 016 0Z",
+ sidebar:"M3 5.5a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5ZM9 4v16",
+ chevron:"m6 9 6 6 6-6",
+ up:"M12 20V4M5 11l7-7 7 7",down:"M12 4v16m-7-7 7 7 7-7",
+ globe:"M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM2 12h20M12 2c5.5 5 5.5 15 0 20-5.5-5-5.5-15 0-20Z",
+ files:"M7 16H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l3 3v2M9 9a1 1 0 0 1 1-1h7l4 4v9a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1ZM13 14h4m-4 4h4",
+ plus:"M5 12h14m-7-7v14",
+ bulb:"M9 18h6M10 21h4M9 15C9 13 6 12 6 8a6 6 0 1 1 12 0c0 4-3 5-3 7Z",
+ chip:"M5 5h14v14H5ZM9 9h6v6H9ZM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
+ x:"M6 6l12 12M6 18 18 6",trash:"M3 6h18M9 6V3h6v3M5.5 6l1 15h11l1-15M10 10v7m4-7v7",
+ shield:"M12 2c3 2.2 6 3 9 3v6c0 5.2-4 9-9 11-5-2-9-5.8-9-11V5c3 0 6-.8 9-3ZM8 12l3 3 5-6",
+ copy:"M9 9h12v12H9ZM15 6V3H3v12h3",stop:"M6 6h12v12H6Z",check:"m4 12 5 5L20 6"
+};
+function node(tag,cls='',text){
+ const el=document.createElement(tag);
+ if(cls)el.className=cls;
+ if(text!==undefined)el.textContent=String(text);
+ return el;
+}
+function icon(name){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','ico');
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',icons[name]);
+ if(name==='stop')path.setAttribute('fill','currentColor');
+ if(name==='chevron')svg.style.width='14px';
+ svg.append(path);return svg;
+}
+for(const el of document.querySelectorAll('[data-icon]'))el.prepend(icon(el.dataset.icon));
+for(const el of document.querySelectorAll('[data-svg]'))el.replaceWith(icon(el.dataset.svg));
+function button(name,title,fn,cls='square'){
+ const b=node('button',cls);b.title=title;b.setAttribute('aria-label',title);b.append(icon(name));b.onclick=fn;return b;
+}
+let timer;
+function toast(value,bad=false){
+ clearTimeout(timer);$('toastText').textContent=String(value);$('toast').hidden=false;
+ $('toast').classList.toggle('bad',bad);timer=setTimeout(()=>$('toast').hidden=true,bad?9500:2200);
+}
+$('dismiss').onclick=()=>$('toast').hidden=true;
+function post(type,props={}){
+ try{window.webkit.messageHandlers.lantern.postMessage({type,...props});return true}
+ catch{toast('The local app is unavailable. Reopen Lantern.',true);return false}
+}
+function copyButton(text,withLabel=false){
+ const b=button('copy',withLabel?'Copy code':'Copy answer',()=>{
+  if(!post('copy',{text}))return;
+  b.replaceChildren(icon('check'),withLabel?'Copied':'');
+  setTimeout(()=>b.replaceChildren(icon('copy'),withLabel?'Copy':''),1550);
+ },withLabel?'':'square');
+ if(withLabel)b.append('Copy');return b
+}
+// Build each text span separately. A model response is never executable markup.
+function inline(el,s){
+ const re=/\x60([^\x60\n]+)\x60|\*\*([^*\n]+)\*\*|__([^_\n]+)__|(?:^|(?<=\s))\*([^* \n][^*\n]*)\*(?=\s|$|[.,!?])/g;
+ let end=0;
+ for(const match of s.matchAll(re)){
+  el.append(s.slice(end,match.index));
+  el.append(node(match[1]?'code':match[4]?'em':'strong','',match[1]||match[2]||match[3]||match[4]));
+  end=match.index+match[0].length;
+ }
+ el.append(s.slice(end));return el;
+}
+function markdown(s){
+ const out=document.createDocumentFragment(),lines=s.replace(/\r\n?/g,'\n').split('\n');
+ const fence=/^ {0,3}\x60{3,}(.*)$/,heading=/^ {0,3}(#{1,6})\s+(.+)$/,bullet=/^\s*([-*+]|\d+[.)])\s+(.+)$/,rule=/^(-{3,}|_{3,}|\*{3,})\s*$/;
+ const cells=s=>s.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
+ const isTable=i=>lines[i].includes('|')&&lines[i+1]?.includes('|')&&cells(lines[i+1]).every(x=>/^:?-{2,}:?$/.test(x));
+ let i=0;
+ while(i<lines.length){
+  const line=lines[i];let m;
+  if(!line.trim()){i++;continue}
+  if((m=line.match(fence))){
+   const block=node('div','block'),head=node('div','block-head'),src=[];
+   i++;while(i<lines.length&&!fence.test(lines[i]))src.push(lines[i++]);i++;
+   const code=src.join('\n');head.append(node('span','grow cut',m[1].trim().slice(0,60)||'Code'),copyButton(code,true));
+   block.append(head,node('pre','',code));out.append(block);continue;
+  }
+  if((m=line.match(heading))){out.append(inline(node('h'+Math.min(m[1].length,4)),m[2]));i++;continue}
+  if(rule.test(line)){out.append(node('hr'));i++;continue}
+  if(isTable(i)){
+   const wrap=node('div','table'),table=node('table');wrap.append(table);out.append(wrap);
+   let first=true;
+   while(i<lines.length&&lines[i].includes('|')){
+    const tr=node('tr');table.append(tr);
+    for(const cell of cells(lines[i]))tr.append(inline(node(first?'th':'td'),cell));
+    i+=first?2:1;first=false;
+   }
+   continue;
+  }
+  if((m=line.match(bullet))){
+   const ordered=/^\d/.test(m[1]),list=node(ordered?'ol':'ul');
+   if(ordered)list.start=parseInt(m[1],10);
+   while(i<lines.length&&(m=lines[i].match(bullet))&&/^\d/.test(m[1])===ordered){list.append(inline(node('li'),m[2]));i++}
+   out.append(list);continue;
+  }
+  if(line.startsWith('>')){const q=[];while(i<lines.length&&lines[i].startsWith('>'))q.push(lines[i++].replace(/^> ?/,''));out.append(inline(node('blockquote'),q.join('\n')));continue}
+  const p=[lines[i++]];
+  while(i<lines.length&&lines[i].trim()&&!fence.test(lines[i])&&!heading.test(lines[i])&&!bullet.test(lines[i])&&!rule.test(lines[i])&&!lines[i].startsWith('>')&&!isTable(i))p.push(lines[i++]);
+  out.append(inline(node('p'),p.join('\n')));
+ }
+ return out;
+}
+function turn(role,text,streaming=false){
+ if(role==='user'){$('messages').append(node('article','turn user body',text));return}
+ const el=node('article','turn assistant'),name=node('div','byline'),answer=node('div','answer');
+ const mark=document.querySelector('.brand svg').cloneNode(true);mark.setAttribute('class','mark');
+ name.append(mark,'Lantern');el.append(name,answer);$('messages').append(el);
+ if(!streaming){answer.append(markdown(text));const tools=node('div','response-tools');tools.append(copyButton(text));el.append(tools)}
+ return answer;
+}
+const defaultLab={enabled:false,layer:17,neuron:7426,dose:.25};
+let state={chats:[],messages:[],settings:{...defaultLab,web:false,rules:''},project:'',id:null,loaded:false};
+let ready=false,busy=false,stopping=false,answerNode=null,answerText='',frame=0,decision=null,settingsPending=false;
+const stream=$('stream'),promptBox=$('prompt');
+function nearBottom(){return stream.scrollHeight-stream.scrollTop-stream.clientHeight<90}
+function jump(){stream.scrollTop=stream.scrollHeight;$('down').hidden=true}
+stream.addEventListener('scroll',()=>$('down').hidden=nearBottom());$('down').onclick=jump;
+function resize(){
+ const follow=nearBottom();promptBox.style.height='0';promptBox.style.height=promptBox.scrollHeight+'px';
+ if(follow)jump();updateSend();
+}
+function updateSend(){
+ const send=$('send');send.disabled=busy?stopping:!ready||!promptBox.value.trim()||settingsPending;
+ if(send.classList.contains('stopping')!==busy){
+  send.classList.toggle('stopping',busy);send.replaceChildren(icon(busy?'stop':'up'));
+  send.title=busy?'Stop generation (Escape)':'Send message (Return)';send.setAttribute('aria-label',busy?'Stop generation':'Send message');
+ }
+}
+function updateLocks(){
+ for(const id of ['usage','contextChip','saved','skills','think','team','skill','newChat','quickNew','project','prefs','labTag','labChip','model','web','sProject','sCreate','sIdea'])$(id).disabled=!ready||busy||settingsPending;
+ for(const b of $('history').querySelectorAll('button'))b.disabled=busy||settingsPending;
+ $('openFolder').disabled=!ready||!state.project;updateSend();
+}
+function historyList(){
+ const list=$('history');list.replaceChildren();const term=$('search').value.toLowerCase().trim();
+ for(const chat of state.chats){
+  const title=chat.title||'Untitled chat';
+  if(term&&!title.toLowerCase().includes(term))continue;
+  const row=node('div','hist'+(chat.id===state.id?' current':''));
+  const b=node('button','cut',title);b.title=title;
+  b.onclick=()=>{if(chat.id!==state.id)post('select',{id:chat.id})};
+  const del=button('trash','Delete chat',()=>ask('Delete this chat?',title,'Memories and files stay in place. Anonymous usage totals are kept.',allow=>{if(allow)post('delete',{id:chat.id})},true),'square danger');
+  row.append(b,del);list.append(row);
+ }
+ if(!list.children.length)list.append(node('p','empty-history',term?'No matching chats':'Your chats will appear here.'));
+ updateLocks();
+}
+let activeSkill='',useThink=false,useTeam=false,libraryIsSkill=false,editId='',savingItem=false;
+const digits=n=>Number(n||0).toLocaleString('en-US');
+const short=n=>new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(n||0);
+function meterHeader(){
+ const u=state.usage;
+ $('usageBadge').textContent=u?short(u.overall.total)+' tokens':'';
+ $('modelName').textContent='Qwen3.5 '+(state.settings.model||'4B');
+ const last=u&&u.last;
+ $('contextChip').hidden=!last;
+ if(last){
+  const percent=Math.min(100,Math.round(last.peak/last.capacity*100));
+  $('ring').style.setProperty('--fill',percent+'%');
+  $('contextLabel').textContent=(last.omitted?'Compacted · ':'Context ')+percent+'%';
+  $('contextChip').title='Peak input last turn · '+digits(last.peak)+' / '+digits(last.capacity)+' tokens. Click for details.';
+ }
+ if($('meter').open)renderMeter();
+}
+function renderMeter(){
+ const u=state.usage;if(!u)return;
+ function card(label,data){
+  const d=node('div','totals'),big=node('strong','',digits(data.total));
+  big.append(node('span','unit','tokens'));
+  d.append(node('h3','',label),big,node('p','small',digits(data.input)+' input  ·  '+digits(data.output)+' output'),
+    node('p','small',digits(data.turns)+' turns  ·  '+digits(data.calls)+' model calls'));
+  return d;
+ }
+ $('overview').replaceChildren(card('This chat',u.current),card('All chats',u.overall));
+ const last=u.last;
+ $('lastCall').hidden=!last;
+ if(last){
+  $('peakText').textContent=digits(last.peak)+' / '+digits(last.capacity)+' input tokens';
+  $('fill').style.width=(last.peak/last.capacity*100)+'%';
+  let info=last.model+' · '+digits(last.total)+' tokens in '+last.calls+(last.calls===1?' call.':' calls.')+' The bar shows the largest prompt.';
+  if(last.omitted)info+=' '+digits(last.omitted)+' older messages left out of full context.'+(last.excerpts?' Selected excerpts included.':' No space for excerpts.');
+  if(last.shortened)info+=' Some tool results were shortened.';
+  $('contextInfo').textContent=info;
+ }
+ const sum=u.week.reduce((a,d)=>a+d.input+d.output,0);
+ $('activeDays').textContent=digits(sum)+' tokens · '+u.week.filter(d=>d.turns).length+' active days';
+ $('chart').replaceChildren();
+ const high=Math.max(...u.week.map(d=>d.input+d.output),1);
+ u.week.forEach((d,i)=>{
+  const total=d.input+d.output,wrap=node('div','day'),bar=node('div','bararea');
+  const date=new Date(d.day+'T12:00:00');
+  wrap.title=d.day+' · '+digits(d.input)+' input · '+digits(d.output)+' output · '+d.turns+' turns';
+  wrap.setAttribute('aria-label',wrap.title);
+  for(const v of [d.input,d.output]){const segment=node('i');segment.style.height=(v?Math.max(2,60*v/high):0)+'px';bar.append(segment)}
+  wrap.append(node('span','',total?short(total):'–'),bar,node('span','',i===6?'Today':date.toLocaleDateString('en-US',{weekday:'short'})));
+  $('chart').append(wrap);
+ });
+ $('ledger').replaceChildren();
+ $('chatCount').textContent=u.byChat.length+' saved · input + output';
+ if(!u.byChat.length)$('ledger').append(node('p','small','Your first chat will appear here.'));
+ for(const c of u.byChat){
+  const row=node('button'),name=node('span','cut grow',c.title||'Untitled');
+  const stats=node('span','val',c.turns?digits(c.input+c.output)+' tokens':'No recorded usage');
+  if(c.turns)stats.append(node('span','small',digits(c.input)+' in · '+digits(c.output)+' out'));
+  row.title=c.title; row.append(name,stats);
+  row.onclick=()=>{$('meter').close();if(c.id!==state.id)post('select',{id:c.id})};
+  $('ledger').append(row);
+ }
+ $('meterNote').textContent='Local counts since '+u.since+'. Inputs include repeated context and cached tokens. Outputs include drafts and tool calls. Deleted chats stay in totals without titles.'+
+   (u.overall.partial?' '+u.overall.partial+' interrupted calls have partial counts.':'')+' No earlier history was estimated.';
+}
+$('usage').onclick=$('contextChip').onclick=()=>{if(state.usage){renderMeter();$('meter').showModal()}};
+function modelHelp(){
+ const large=$('modelChoice').value==='9B';
+ $('modelHelp').textContent=(large?'9B needs more memory. A macOS memory warning stops the request and returns to 4B.':'4B uses less memory and usually replies faster.')+' Only one model loads at a time. Save to switch.';
+ $('labHelp').hidden=!large;
+ $('enabled').disabled=large;
+ if(large)$('enabled').checked=false;
+}
+$('modelChoice').onchange=modelHelp;
+function updateModes(){
+ const skill=(state.skills||[]).find(item=>item.id===activeSkill);
+ if(!skill)activeSkill='';
+ $('skillText').textContent=skill?skill.name:'Skill';
+ $('skill').title=skill?skill.name+' · Change skill':'Choose a skill';
+ $('skill').classList.toggle('enabled',!!activeSkill);
+ $('think').classList.toggle('enabled',useThink);
+ $('think').setAttribute('aria-pressed',String(useThink));
+ $('team').classList.toggle('enabled',useTeam);
+ $('team').setAttribute('aria-pressed',String(useTeam));
+ $('savedBadge').textContent=state.memoryOn?String((state.memories||[]).length):'Off';
+ if(useThink){$('project').hidden=true;$('web').hidden=true}
+ else if(!state.settings.enabled){$('project').hidden=false;$('web').hidden=false}
+ $('note').textContent=useThink?'Think · Slower answers, with project and web tools off.':useTeam?'Planner → Builder → Reviewer · One local model, three passes.':'Runs on your Mac. Check important answers.';
+}
+$('think').onclick=()=>{useThink=!useThink;useTeam=false;updateModes();promptBox.focus()};
+$('team').onclick=()=>{useTeam=!useTeam;useThink=false;updateModes();toast(useTeam?'Team on · Three sequential passes. Allow extra time.':'Team off · Standard chat');promptBox.focus()};
+function personal(op,data={}){return post('personal',{op,...data})}
+function itemEdit(item={}){
+ editId=item.id||'';
+ $('entryTitle').textContent=(editId?'Edit ':'New ')+(libraryIsSkill?'skill':'memory');
+ $('skillFields').hidden=!libraryIsSkill;$('entryName').value=item.name||'';$('entryDesc').value=item.description||'';
+ $('entryLabel').textContent=libraryIsSkill?'Instructions':'Saved fact or preference';
+ $('entryText').maxLength=libraryIsSkill?3000:320;$('entryText').value=item.body||item.text||'';
+ $('entryText').placeholder=libraryIsSkill?'Read the project checklist. Flag incomplete steps and cite each file.':'I prefer TypeScript for new projects.';
+ $('entryError').textContent='';$('entryDialog').showModal();$(libraryIsSkill?'entryName':'entryText').focus();
+}
+function confirmRemove(title,detail,op,id){
+ ask(title,detail,'This removes the saved item. Existing chat messages are kept.',ok=>{if(ok)personal(op,{id})},true);$('allow').textContent='Delete';
+}
+function drawLibrary(){
+ const skill=libraryIsSkill;
+ $('libraryTitle').textContent=skill?'Skills':'Memory';
+ $('enabledMemory').hidden=skill;$('learn').checked=!!state.memoryOn;
+ $('libraryHelp').textContent=skill?'Save reusable instructions. Select one skill for this chat. A skill adds guidance and cannot grant permissions.':'Lantern saves some direct statements such as “My name is…” and “I prefer…”. Say “Remember that…” for other facts. Saved locally in plain text, separately from chat history. Avoid sensitive details.';
+ const entries=$( 'entries' ); entries.replaceChildren();
+ const items=(skill?state.skills:state.memories)||[];
+ $('clearItems').hidden=skill||!items.length;
+ $('addItem').textContent=skill?'New skill':'Add memory';
+ $('bottomInfo').textContent=skill?'Use Edit to customize a skill.':(state.memoryOn?'On · New chats can use these notes.':'Paused · Existing notes are kept but are not used.');
+ for(const item of items){
+  const row=node('div','entry'), info=node('div','grow');
+  info.append(node('div','',skill?item.name:item.text),node('div','small',skill?item.description:item.source));
+  row.append(info);
+  if(skill){
+   const selected=item.id===activeSkill;
+   const use=node('button','outlined small',selected?'Deselect':'Use');
+   use.disabled=!!state.settings.enabled;use.onclick=()=>{activeSkill=selected?'':item.id;updateModes();$('library').close();promptBox.focus()};
+   row.append(use);
+  }
+  row.append(button('edit','Edit',()=>itemEdit(item)),button('trash','Delete',()=>confirmRemove(skill?'Delete skill?':'Delete memory?',skill?item.name:item.text,skill?'deleteSkill':'deleteNote',item.id),'square danger'));
+  entries.append(row);
+ }
+ if(!items.length)entries.append(node('p','empty-history',skill?'No saved skills.':'No saved memories yet.'));
+}
+function library(skill){
+ libraryIsSkill=skill;drawLibrary();$('library').showModal();
+}
+$('learn').onchange=()=>personal('toggle',{value:$('learn').checked});
+$('saved').onclick=()=>library(false);$('skills').onclick=$('skill').onclick=()=>library(true);
+$('addItem').onclick=()=>itemEdit();
+$('clearItems').onclick=()=>confirmRemove('Clear all memories?','Every saved fact and preference will be removed.','clear','');
+$('saveItem').onclick=()=>{
+ const text=$('entryText').value.trim(),name=$('entryName').value.trim();
+ if(!text||(libraryIsSkill&&!name)){$('entryError').textContent='Fill in the required fields.';return}
+ savingItem=true;
+ personal(libraryIsSkill?'saveSkill':'saveNote',{id:editId,name,description:$('entryDesc').value,body:text,text});
+};
+function renderState(next){
+ const switched=state.id!==next.id,follow=nearBottom()||switched,scroll=stream.scrollTop,wasBusy=busy;
+ state=next;ready=true;meterHeader();
+ if(switched||state.settings.enabled){activeSkill='';useTeam=false;useThink=false}
+ if(savingItem){savingItem=false;$('entryDialog').close()}
+ if($('library').open)drawLibrary();updateModes();busy=false;stopping=false;settingsPending=false;
+ cancelAnimationFrame(frame);frame=0;answerNode=null;answerText='';
+ if($('confirm').open){decision=null;$('confirm').close()}
+ $('pending').hidden=true;
+ $('chatTitle').textContent=state.chats.find(c=>c.id===state.id)?.title||'New chat';
+ $('chatTitle').title=$('chatTitle').textContent;
+ $('projectLabel').textContent=(state.project||'').split('/').filter(Boolean).pop()||'Choose folder';
+ $('project').title=state.project||'Choose folder';$('projectPath').textContent=state.project||'No folder selected.';
+ $('web').classList.toggle('enabled',state.settings.web);$('web').setAttribute('aria-pressed',String(state.settings.web));
+ $('webText').textContent=state.settings.web?'Web on':'Web off';
+ $('web').title=state.settings.web?'Disable web requests':'Allow proposed web requests for review';
+ $('labTag').hidden=$('labChip').hidden=!state.settings.enabled;
+ for(const id of ['project','web','skill','think','team','sProject','sCreate'])$(id).hidden=!!state.settings.enabled;updateModes();
+ $('memoryState').textContent=state.loaded?'Loaded':'On demand';
+ $('unload').disabled=!state.loaded;$('dot').className=state.loaded?'dot':'dot waiting';
+ $('model').title='Model & memory · '+$('memoryState').textContent;
+ if(switched){promptBox.value='';$('search').value='';$('search').hidden=true}
+ document.body.classList.toggle('start',!state.messages.length);
+ $('messages').replaceChildren();for(const msg of state.messages)turn(msg.role,String(msg.content||''));
+ historyList();resize();if(follow)jump();else stream.scrollTop=scroll;
+ if((switched||wasBusy)&&!document.querySelector('dialog[open]'))promptBox.focus();
+}
+function status(message){
+ const follow=nearBottom();$('activity').textContent=message;$('pending').hidden=false;
+ if(follow)jump();
+}
+function send(){
+ if(busy||!ready||settingsPending||!promptBox.value.trim())return;
+ const text=promptBox.value.trim();busy=true;stopping=false;answerNode=null;answerText='';
+ document.body.classList.remove('start');turn('user',text);promptBox.value='';resize();status('Working locally…');jump();updateLocks();
+ if(!post('send',{text,team:useTeam,think:useThink,skill:activeSkill})){renderState(state);promptBox.value=text;resize()}
+ promptBox.focus();
+}
+function stop(){
+ if(!busy||stopping)return;stopping=true;status('Stopping…');updateSend();post('stop');
+}
+function delta(text){
+ if(!busy||stopping)return;
+ answerText+=text;
+ if(frame)return;
+ frame=requestAnimationFrame(()=>{
+  frame=0;const follow=nearBottom();$('pending').hidden=true;
+  if(!answerNode)answerNode=turn('assistant','',true);
+  answerNode.replaceChildren(markdown(answerText));if(follow)jump();
+ });
+}
+function setPrefs(settings){settingsPending=true;updateLocks();if(!post('settings',settings)){settingsPending=false;updateLocks()}}
+function ask(title,detail,hint,callback,remove=false){
+ if($('confirm').open)return;
+ decision=callback;$('confirmTitle').textContent=title;$('detail').textContent=detail;$('hint').textContent=hint;
+ $('deny').textContent=remove?'Cancel':'Deny';$('allow').textContent=remove?'Delete chat':'Allow once';
+ $('allow').className=remove?'outlined danger':'primary';$('confirm').showModal();$('deny').focus();$('detail').scrollTop=0;
+}
+function resolveAsk(ok){const fn=decision;decision=null;$('confirm').close();if(fn)fn(ok)}
+$('deny').onclick=()=>resolveAsk(false);$('allow').onclick=()=>resolveAsk(true);
+$('confirm').oncancel=e=>{e.preventDefault();resolveAsk(false)};
+function showTab(tab){
+ for(const el of document.querySelectorAll('[data-tab]')){
+  const active=el.dataset.tab===tab;el.setAttribute('aria-pressed',String(active));$(el.dataset.tab).hidden=!active;
+ }
+}
+function fillLab(s){
+ $('enabled').checked=!!s.enabled;
+ for(const key of ['layer','neuron','dose'])$(key).value=s[key];
+ $('dose').oninput();
+}
+function preferences(tab){
+ if(!ready||busy||settingsPending)return;
+ const s=state.settings;
+ $('modelChoice').replaceChildren(...(state.models||['4B']).map(id=>new Option('Qwen3.5 '+id+' · 4 bit',id)));
+ $('modelChoice').value=s.model||'4B';
+ $('rules').value=s.rules||'';$('rules').oninput();fillLab({...defaultLab,...s});modelHelp();showTab(tab);$('settings').showModal();
+}
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>showTab(b.dataset.tab);
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
+$('rules').oninput=()=>$('rulesCount').textContent=$('rules').value.length+' / 2000';
+$('dose').oninput=()=>{const n=Number($('dose').value);$('doseValue').textContent=(n>0?'+':'')+n.toFixed(2)};
+$('reset').onclick=()=>fillLab(defaultLab);
+$('prefs').onclick=()=>preferences('behavior');$('model').onclick=()=>preferences('memory');$('labTag').onclick=$('labChip').onclick=()=>preferences('lab');
+$('save').onclick=()=>{
+ for(const k of ['layer','neuron'])if(!$(k).checkValidity()){showTab('lab');$(k).reportValidity();return}
+ const s={model:$('modelChoice').value,rules:$('rules').value,web:!!state.settings.web,enabled:$('enabled').checked};
+ for(const k of ['layer','neuron','dose'])s[k]=Number($(k).value);
+ $('settings').close();setPrefs(s);
+};
+$('unload').onclick=()=>{$('settings').close();post('unload')};
+$('web').onclick=()=>setPrefs({...state.settings,web:!state.settings.web});
+$('project').onclick=()=>$('projectDialog').showModal();
+$('reveal').onclick=$('openFolder').onclick=()=>{$('projectDialog').close();post('reveal')};
+$('choose').onclick=()=>{$('projectDialog').close();post('choose')};
+$('newChat').onclick=$('quickNew').onclick=()=>{post('new');promptBox.focus()};
+$('collapse').onclick=()=>{document.body.classList.toggle('collapsed');resize()};
+$('find').onclick=()=>{
+ $('search').hidden=!$('search').hidden;
+ if($('search').hidden){$('search').value='';historyList();promptBox.focus()}else $('search').focus();
+};
+$('search').oninput=historyList;
+$('search').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('find').click()}};
+$('send').onclick=()=>busy?stop():send();
+promptBox.addEventListener('input',resize);
+promptBox.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!e.altKey){e.preventDefault();send()}};
+function starter(text){promptBox.value=text;resize();promptBox.focus();promptBox.setSelectionRange(text.length,text.length)}
+$('sProject').onclick=()=>starter('Explore the current project folder. Summarize what you find, cite the files you used and suggest a next step.');
+$('sCreate').onclick=()=>starter('Create a folder named FieldNotes and add a README.md with a short project plan for an offline notebook.');
+$('sIdea').onclick=()=>starter('Help me brainstorm three practical ideas for ');
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]')||e.isComposing)return;
+ if(e.key==='Escape'&&busy){e.preventDefault();stop();return}
+ if(!e.metaKey||e.altKey||e.ctrlKey||e.shiftKey)return;
+ const key=e.key.toLowerCase();
+ if(key==='k'){
+  e.preventDefault();document.body.classList.remove('collapsed');$('search').hidden=false;$('search').focus();$('search').select();return;
+ }
+ const target={n:'newChat',b:'collapse',',':'prefs'}[key];if(target){e.preventDefault();$(target).click()}
+});
+window.addEventListener('resize',resize);
+window.receive=function(event){
+ switch(event.type){
+  case 'state':renderState(event);break;
+  case 'status':if(busy&&!stopping)status(event.text);break;
+  case 'delta':delta(event.text);break;
+  case 'approval':
+   if(!busy||stopping){post('approve',{allow:false});break}
+   status('Waiting for your approval…');
+   ask(event.title,event.detail,'Review the exact request below. Only approve actions you intended.',allow=>{
+    status(allow?'Running approved action…':'Action denied. Continuing…');post('approve',{allow});
+   });break;
+  case 'error':
+   if(savingItem){savingItem=false;$('entryError').textContent=event.text;break}
+   if(!ready)$('dot').className='dot bad';
+   if($('confirm').open){decision=null;$('confirm').close()}
+   if(busy){busy=false;stopping=false;$('pending').hidden=true;cancelAnimationFrame(frame);frame=0}
+   settingsPending=false;updateLocks();toast(event.text,true);break;
+ }
+};
+updateLocks();resize();post('ready');
+</script>
+</body>
+</html>
